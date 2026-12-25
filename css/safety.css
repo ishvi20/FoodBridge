@@ -89,3 +89,21 @@ input[type="checkbox"] {
   font-weight: 400;
   width: fit-content;
 }
+/* Fix checkbox alignment in safety checklist */
+.safety-checklist label,
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.safety-checklist input[type="checkbox"],
+.checklist-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #14532d;
+  cursor: pointer;
+}
