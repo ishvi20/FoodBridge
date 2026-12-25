@@ -1,0 +1,129 @@
+import {
+  STORAGE_OPTIONS,
+  ALLERGEN_OPTIONS,
+  SAFETY_CHECKLIST_ITEMS,
+  validateDonationSafety,
+} from "../utils/safety.js";
+import { showToast } from "../utils/toast.js";
+
+export function renderDonationForm(onSubmit) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "panel";
+
+  const storageHtml = STORAGE_OPTIONS.map(
+    (opt) => `<option value="${opt.value}">${opt.label}</option>`
+  ).join("");
+
+  const allergensHtml = ALLERGEN_OPTIONS.map(
+    (a) => `<label><input type="checkbox" name="allergen" value="${a}"> ${a}</label>`
+  ).join("");
+
+  const checklistHtml = SAFETY_CHECKLIST_ITEMS.map(
+    (item) =>
+      `<label><input type="checkbox" class="safety-check" data-id="${item.id}" required> ${item.label}</label>`
+  ).join("");
+
+  wrapper.innerHTML = `
+    <h3>Post Surplus Food Donation</h3>
+    <form id="donation-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Food Name *</label>
+          <input type="text" id="foodName" placeholder="e.g., Veg Biryani Meal Packets" required>
+        </div>
+        <div class="form-group">
+          <label>Quantity (servings / packets) *</label>
+          <input type="number" id="quantity" min="1" placeholder="e.g., 30" required>
+        </div>
+        <div class="form-group">
+          <label>Preparation Date & Time *</label>
+          <input type="datetime-local" id="prepTime" required>
+        </div>
+        <div class="form-group">
+          <label>Use-By / Expiry Date & Time *</label>
+          <input type="datetime-local" id="useByTime" required>
+        </div>
+        <div class="form-group">
+          <label>Storage Condition *</label>
+          <select id="storageCondition">${storageHtml}</select>
+        </div>
+        <div class="form-group">
+          <label>Pickup Address *</label>
+          <input type="text" id="pickupAddress" placeholder="Street, area, city" required>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:0.9rem;">
+          <input type="checkbox" id="requiresRefrigeration"> Requires refrigeration during transport/storage
+        </label>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <strong style="font-size:0.88rem;">Allergens present:</strong>
+        <div class="checkbox-grid">${allergensHtml}</div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <strong style="font-size:0.88rem;">Food Safety Checklist (all required):</strong>
+        <div class="checklist-group">${checklistHtml}</div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top: 14px;">
+        Post Donation
+      </button>
+    </form>
+  `;
+
+  const form = wrapper.querySelector("#donation-form");
+  const storageSelect = wrapper.querySelector("#storageCondition");
+  const refrigCheck = wrapper.querySelector("#requiresRefrigeration");
+
+  // Auto-toggle refrigeration checkbox based on storage selection
+  storageSelect.addEventListener("change", () => {
+    const selected = STORAGE_OPTIONS.find((o) => o.value === storageSelect.value);
+    refrigCheck.checked = Boolean(selected?.requiresRefrig);
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const prepTime = wrapper.querySelector("#prepTime").value;
+    const useByTime = wrapper.querySelector("#useByTime").value;
+    const allergens = Array.from(
+      wrapper.querySelectorAll('input[name="allergen"]:checked')
+    ).map((el) => el.value);
+
+    const safetyChecklist = {};
+    wrapper.querySelectorAll(".safety-check").forEach((el) => {
+      safetyChecklist[el.dataset.id] = el.checked;
+    });
+
+    const error = validateDonationSafety({ prepTime, useByTime, checklist: safetyChecklist });
+    if (error) {
+      showToast(error, "error");
+      return;
+    }
+
+    const payload = {
+      foodName: wrapper.querySelector("#foodName").value,
+      quantity: wrapper.querySelector("#quantity").value,
+      prepTime,
+      useByTime,
+      storageCondition: storageSelect.value,
+      requiresRefrigeration: refrigCheck.checked,
+      allergens: allergens.length ? allergens : ["None"],
+      safetyChecklist,
+      location: {
+        address: wrapper.querySelector("#pickupAddress").value.trim(),
+        lat: null,
+        lng: null,
+      },
+    };
+
+    await onSubmit(payload);
+    form.reset();
+  });
+
+  return wrapper;
+}

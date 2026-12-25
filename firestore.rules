@@ -1,50 +1,29 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function isAdmin() {
-      return signedIn() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
-
-    function isVerified() {
-      return signedIn() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.verified == true;
-    }
-
-    // User profiles
     match /users/{userId} {
-
-      allow create: if signedIn() &&
-        request.auth.uid == userId &&
-        request.resource.data.role in ['donor', 'ngo', 'volunteer'] &&
-        request.resource.data.verified == false;
-
-      allow read: if signedIn() &&
-        (request.auth.uid == userId || isAdmin() || resource.data.verified == true);
-
-      allow update: if isAdmin();
-
-      allow delete: if isAdmin();
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && (
+        request.auth.uid == userId ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin"
+      );
     }
 
-    // Donations
     match /donations/{donationId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.status == "available"
+        && request.resource.data.donorId == request.auth.uid;
 
-      allow read: if isVerified() || isAdmin();
+      allow update: if request.auth != null
+        // Block anyone from moving quarantined, discarded, or expired food back to available
+        && !(resource.data.status in ["returned_quarantined", "discarded", "expired"]
+             && request.resource.data.status == "available");
 
-      allow create: if isVerified() &&
-        request.resource.data.donorId == request.auth.uid &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'donor';
-
-      allow update: if isVerified() || isAdmin();
-
-      allow delete: if isAdmin();
+      allow delete: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
     }
   }
 }
