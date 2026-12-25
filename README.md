@@ -1,97 +1,32 @@
-# 🍲 FoodBridge – Connecting Surplus Food with People in Need
+# FoodBridge
 
-**FoodBridge** is a web-based food donation platform designed to reduce food wastage by connecting food donors, NGOs, and volunteers.
+**Zero Waste. Zero Hunger.**
 
-The platform allows restaurants, hotels, pg, hostel and other food donors to share surplus food with NGOs, who can claim donations and coordinate their delivery with volunteers.
-
-Our goal is simple: **Zero Food Waste, Zero Hunger.**
-
-## 🌟 Key Features
-
-- **User Authentication:** Secure registration and login using Firebase Authentication.
-- **Multiple User Roles:** Separate dashboards for Donors, NGOs, Volunteers, and Admins.
-- **Food Donations:** Donors can post details about available surplus food.
-- **Donation Discovery:** NGOs can browse available food donations.
-- **Food Claiming:** NGOs can claim available donations.
-- **Volunteer Coordination:** Volunteers can participate in food delivery.
-- **Admin Dashboard:** Administrators can manage users and donations.
-- **User Verification:** Admins can verify registered users.
-- **Location Support:** Location-based information to help connect donors and recipients.
-
-## 🛠️ Technologies Used
-
-| Technology | Purpose |
-|---|---|
-| HTML5 | Website structure |
-| CSS3 | Styling and responsive interface |
-| JavaScript | Frontend functionality |
-| Firebase Authentication | User authentication |
-| Cloud Firestore | Database management |
-| Leaflet.js | Interactive maps and location support |
-
-## 👥 User Roles
-
-1. **Food Donor:** Posts details of surplus food available for donation.
-2. **NGO:** Discovers and claims available food donations.
-3. **Volunteer:** Helps coordinate food pickup and delivery.
-4. **Admin:** Manages users, verifies accounts, and oversees donations.
-
-## ⚙️ Getting Started
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/ishvi20/FoodBridge.git
-```
-
-### 2. Open the Project
-
-```bash
-cd FoodBridge
-```
-
-### 3. Configure Firebase
-
-- Create a Firebase project.
-- Register a Web App in Firebase.
-- Enable Email/Password Authentication.
-- Create a Cloud Firestore database.
-- Configure your Firebase web credentials in `firebase-config.js`.
-- Deploy the Firestore security rules from `firestore.rules`.
-
-### 4. Run the Application
-
-Open the project using VS Code and launch `index.html` with the Live Server extension.
-
-## 📁 Project Structure
-
-```text
-FoodBridge/
-│
-├── index.html
-├── style.css
-├── script.js
-├── firebase-config.js
-├── firebase.json
-├── firestore.rules
-├── README.md
-└── .gitignore
-```
-
-## 🎯 Project Objective
-
-FoodBridge aims to create a simple and accessible digital platform that reduces food wastage and makes surplus food available to people who need it.
-
-By connecting donors, NGOs, and volunteers, the platform encourages responsible food distribution and community participation.
-
-## 👩‍💻 Developer
-
-**Ishvi Goyal**
-
-GitHub: [@ishvi20](https://github.com/ishvi20)
+FoodBridge is a modular web platform that connects surplus food providers—such as restaurants, hotels, PGs, and individual donors—with NGOs and volunteers to redistribute safe, fresh meals to communities in need.
 
 ---
 
-**FoodBridge – Bridging Surplus Food and Hungry Stomachs.**
+## Features
 
-*Zero Waste. Zero Hunger.* 🍲
+- **Role-Based Dashboards:** Dedicated views and workflows for **Donors**, **NGOs**, **Volunteers**, and **Admins**.
+- **Food Safety & Expiry Tracking:** Built-in safety checklist and expiry/quarantine logic to help ensure redistributed food stays safe for consumption.
+- **Firebase Authentication & Firestore Backend:** Secure user sign-up/login modal over a full-screen landing page, backed by Firestore real-time data and security rules.
+- **Modular Architecture:** Clean separation of pages, services, reusable UI components, styles, and utilities.
+
+---
+
+## Project Structure
+
+```text
+foodbridge-firebase/
+├── assets/               # Landing page imagery and static assets
+├── css/                  # Modular stylesheets (dashboards, safety, etc.)
+├── js/
+│   ├── components/       # Reusable UI components
+│   ├── pages/            # Role views (Welcome, Auth, Donor, NGO, Volunteer)
+│   ├── services/         # Firebase Auth, Firestore, donation, return & admin services
+│   ├── utils/            # Helpers (expiry/safety logic, OTP, toast notifications)
+│   └── main.js           # Application entry point
+├── .firebaserc           # Firebase project alias configuration (foodbridge-96117)
+├── firestore.rules       # Security rules protecting donation and quarantine states
+└── index.html
