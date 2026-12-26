@@ -6,6 +6,7 @@ import { renderDonorPage } from "./pages/donor-page.js";
 import { renderNgoPage } from "./pages/ngo-page.js";
 import { renderVolunteerPage } from "./pages/volunteer-page.js";
 import { renderAdminPage } from "./pages/admin-page.js";
+import { createAppShell } from "./components/sidebar.js";
 
 const appEl = document.getElementById("app");
 let activePage = null;
@@ -16,12 +17,39 @@ function mount(node) {
   appEl.appendChild(node);
   activePage = node;
 }
+function renderRoleView(role, targetContainer, user) {
+  targetContainer.innerHTML = "";
+
+  if (role === "ngo") {
+    targetContainer.appendChild(renderNgoPage(user));
+  } else if (role === "volunteer") {
+    targetContainer.appendChild(renderVolunteerPage(user));
+  } else {
+    targetContainer.appendChild(renderDonorPage(user));
+  }
+}
 
 subscribeToAuth((user) => {
   if (!user) {
     mount(renderWelcomePage());
     return;
   }
+  const defaultRole = "donor";
+
+  const { shell, mainContent } = createAppShell({
+    user,
+    activeRole: defaultRole,
+    onSelectRole: (selectedRole, container) => {
+      renderRoleView(selectedRole, container, user);
+    },
+    onLogout: async () => {
+      await logoutUser(); // Use your existing sign-out function name from auth-service.js
+    },
+  });
+
+  renderRoleView(defaultRole, mainContent, user);
+  mount(shell);
+});
   
 
   const wrapper = document.createElement("div");
