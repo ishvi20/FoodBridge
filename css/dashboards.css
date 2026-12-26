@@ -630,52 +630,60 @@ body {
   }
 }
 /* Floating Conversational Voice Assistant */
+/* Compact Frosted Voice Assistant Pill (Top-Right) */
 .voice-assistant-wrapper {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  top: 22px;
+  right: 28px;
   z-index: 900;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
-}
-
-.voice-controls {
-  display: flex;
-  align-items: center;
   gap: 8px;
 }
 
-.voice-lang-select {
-  padding: 6px 10px;
+.voice-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px 12px;
   border-radius: 999px;
-  border: 1px solid #b7d9ba;
   background: rgba(238, 246, 239, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #b7d9ba;
+  box-shadow: 0 4px 16px rgba(20, 83, 45, 0.12);
+}
+
+.voice-lang-select {
+  border: none;
+  background: transparent;
   color: #14532d;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   cursor: pointer;
+  outline: none;
+  padding-right: 4px;
 }
 
 .voice-fab {
-  width: 56px;
-  height: 56px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.75);
+  border: none;
   background: #14532d;
   color: #f0fdf4;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(20, 83, 45, 0.28);
+  flex-shrink: 0;
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
 .voice-fab:hover {
   background: #166534;
-  transform: translateY(-2px);
+  transform: scale(1.05);
 }
 
 .voice-fab.listening {
@@ -683,9 +691,38 @@ body {
   animation: voicePulse 1.3s ease-in-out infinite;
 }
 
+.voice-assistant-toast {
+  background: rgba(238, 246, 239, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #b7d9ba;
+  color: #0e3a1f;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  max-width: 280px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 6px 20px rgba(22, 64, 38, 0.12);
+}
+
+.voice-assistant-toast[hidden] {
+  display: none;
+}
+
+.voice-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  flex-shrink: 0;
+}
+
 @keyframes voicePulse {
   0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
-  70% { box-shadow: 0 0 0 14px rgba(22, 163, 74, 0); }
+  70% { box-shadow: 0 0 0 10px rgba(22, 163, 74, 0); }
   100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
 }
 
