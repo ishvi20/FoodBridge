@@ -6,6 +6,11 @@ import { renderVolunteerPage } from "./pages/volunteer-page.js";
 import { renderAdminPage } from "./pages/admin-page.js";
 import { createAppShell } from "./components/sidebar.js";
 import { createVoiceAssistant } from "./components/voice-assistant.js";
+import { renderSettingsPage } from "./pages/settings-page.js";
+
+if (localStorage.getItem("fb_theme") === "dark") {
+  document.body.classList.add("dark-theme");
+}
 
 const appEl = document.getElementById("app");
 let activePage = null;
@@ -30,6 +35,8 @@ function renderRoleView(role, targetContainer, user) {
     page = renderVolunteerPage(user);
   } else if (role === "admin") {
     page = renderAdminPage(user);
+  } else if (role === "settings") {
+    page = renderSettingsPage(user);
   } else {
     page = renderDonorPage(user);
   }
@@ -58,12 +65,8 @@ subscribeToAuth((user) => {
     },
   });
 
-  shell.cleanup = () => {
-    activeRolePage?.cleanup?.();
-    activeRolePage = null;
-  };
-
   renderRoleView(defaultRole, mainContent, user);
+
   const voiceAssistant = createVoiceAssistant({
     onNavigate: (role) => {
       const btn = shell.querySelector(`.sidebar-nav-btn[data-role="${role}"]`);
@@ -81,5 +84,6 @@ subscribeToAuth((user) => {
     activeRolePage?.cleanup?.();
     activeRolePage = null;
   };
+
   mount(shell);
 });
