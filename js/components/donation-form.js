@@ -5,6 +5,7 @@ import {
   validateDonationSafety,
 } from "../utils/safety.js";
 import { showToast } from "../utils/toast.js";
+import { attachFieldMic } from "../utils/field-voice.js";
 
 export function renderDonationForm(onSubmit) {
   const wrapper = document.createElement("div");
@@ -78,6 +79,11 @@ export function renderDonationForm(onSubmit) {
   const form = wrapper.querySelector("#donation-form");
   const storageSelect = wrapper.querySelector("#storageCondition");
   const refrigCheck = wrapper.querySelector("#requiresRefrigeration");
+
+  // Attach per-field mic buttons
+  attachFieldMic(wrapper.querySelector("#foodName"));
+  attachFieldMic(wrapper.querySelector("#quantity"), { isNumber: true });
+  attachFieldMic(wrapper.querySelector("#pickupAddress"));
 
   // Auto-toggle refrigeration checkbox based on storage selection
   storageSelect.addEventListener("change", () => {

@@ -918,3 +918,50 @@ body.dark-theme textarea {
 body.dark-theme .settings-danger-zone {
   border-color: #7f1d1d;
 }
+.input-with-mic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-with-mic input,
+.input-with-mic textarea {
+  flex: 1;
+}
+
+.field-mic-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #14532d;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.field-mic-btn:hover {
+  background: #dcfce7;
+}
+
+.field-mic-btn.listening {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  animation: mic-pulse 1.2s infinite;
+}
+
+@keyframes mic-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+body.dark-theme .field-mic-btn {
+  background: #0f172a;
+  border-color: #475569;
+  color: #86efac;
+}
