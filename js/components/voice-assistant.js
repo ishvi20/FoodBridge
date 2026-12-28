@@ -41,7 +41,12 @@ export function createVoiceAssistant({ onNavigate, onLogout }) {
   const statusText = container.querySelector("#voice-status-text");
 
   let isListening = false;
+  let isStopped = false;
+  let retryCount = 0;
+  let lastMissingKey = "";
+  const MAX_RETRIES = 2;
   let hideTimer = null;
+  let reListenTimer = null;
   let recognition = null;
 
   function showStatus(message, autoHideMs = 0) {
@@ -55,9 +60,28 @@ export function createVoiceAssistant({ onNavigate, onLogout }) {
     }
   }
 
+  function stopAllVoice() {
+    isStopped = true;
+    clearTimeout(reListenTimer);
+    window.speechSynthesis?.cancel();
+    if (recognition) {
+      try {
+        recognition.abort();
+      } catch {
+        // Ignore if not running
+      }
+    }
+    isListening = false;
+    fabBtn.classList.remove("listening");
+  }
+
   function speakAndThenListen(text, shouldReListen = false) {
     if (!("speechSynthesis" in window)) {
-      if (shouldReListen && recognition && !isListening) recognition.start();
+      if (shouldReListen && !isStopped && recognition && !isListening) {
+        try {
+          recognition.start();
+        } catch {}
+      }
       return;
     }
 
@@ -67,12 +91,17 @@ export function createVoiceAssistant({ onNavigate, onLogout }) {
     utterance.rate = 0.96;
 
     utterance.onend = () => {
-      if (shouldReListen && recognition && !isListening) {
-        try {
-          recognition.start();
-        } catch {
-          // Ignore if already started
-        }
+      if (shouldReListen && !isStopped && recognition && !isListening) {
+        // Short buffer so the mic doesn't hear speaker echo
+        reListenTimer = setTimeout(() => {
+          if (!isStopped && !isListening) {
+            try {
+              recognition.start();
+            } catch {
+              // Ignore if already started
+            }
+          }
+        }, 300);
       }
     };
 
@@ -129,7 +158,9 @@ export function createVoiceAssistant({ onNavigate, onLogout }) {
       const storageEl = findInput(["storage condition", "storage"]);
       if (storageEl && storageEl.tagName === "SELECT") {
         const matchOpt = Array.from(storageEl.options).find((opt) =>
-          opt.text.toLowerCase().includes(extracted.storageCondition.toLowerCase().split(" ")[0])
+          opt.text
+            .toLowerCase()
+            .includes(extracted.storageCondition.toLowerCase().split(" ")[0])
         );
         if (matchOpt) {
           setInputValue(storageEl, matchOpt.value);
@@ -149,7 +180,9 @@ export function createVoiceAssistant({ onNavigate, onLogout }) {
 
     // Checkboxes for allergens
     if (Array.isArray(extracted.allergens)) {
-      const checkboxes = Array.from(document.querySelectorAll('input[type="checkbox"]'));
+      const checkboxes = Array.from(
+        document.querySelectorAll('input[type="checkbox"]')
+      );
       extracted.allergens.forEach((allergen) => {
         const target = allergen.toLowerCase();
         const match = checkboxes.find((cb) => {
@@ -186,25 +219,38 @@ export function createVoiceAssistant({ onNavigate, onLogout }) {
   }
 
   function handleCommand(rawTranscript) {
+    if (isStopped) return;
+
     const cmd = rawTranscript.toLowerCase().trim();
 
     // Quick navigation / logout commands
     if (cmd.includes("go to volunteer") || cmd.includes("open volunteer")) {
       onNavigate("volunteer");
       showStatus("Opening Volunteer dashboard.", 3000);
-      speakAndThenListen("Opening Volunteer dashboard.");
+      speakAndThenListen("Opening Volunteer dashboard.", false);
       return;
     }
     if (cmd.includes("show ngo") || cmd.includes("open ngo")) {
       onNavigate("ngo");
       showStatus("Opening NGO view.", 3000);
-      speakAndThenListen("Opening NGO view.");
+      speakAndThenListen("Opening NGO view.", false);
       return;
     }
-    if (cmd.includes("log out") || cmd.includes("logout") || cmd.includes("sign out")) {
+    if (
+      cmd.includes("log out") ||
+      cmd.includes("logout") ||
+      cmd.includes("sign out")
+    ) {
       showStatus("Logging you out...", 2000);
-      speakAndThenListen("Logging you out now.");
+      speakAndThenListen("Logging you out now.", false);
       setTimeout(() => onLogout?.(), 700);
+      return;
+    }
+
+    // Allow saying "stop" or "cancel" to exit immediately
+    if (cmd === "stop" || cmd === "cancel" || cmd === "never mind") {
+      stopAllVoice();
+      showStatus("Voice assistant stopped.", 2500);
       return;
     }
 
@@ -220,17 +266,48 @@ export function createVoiceAssistant({ onNavigate, onLogout }) {
     const missing = getMissingFields();
 
     if (missing.length === 0 && filled.length > 0) {
-      const msg = "All main details are filled! Please check the safety checklist and tap submit.";
+      retryCount = 0;
+      lastMissingKey = "";
+      const msg =
+        "All main details are filled! Please check the safety checklist and tap submit.";
       showStatus(msg, 6000);
       speakAndThenListen(msg, false);
-    } else if (missing.length > 0) {
-      const filledNote = filled.length > 0 ? `Got it! I filled ${filled.length} detail${filled.length > 1 ? "s" : ""}. ` : "";
-      const prompt = `${filledNote}Please tell me the ${missing.slice(0, 2).join(" and ")}.`;
+      return;
+    }
+
+    // Track retries so it never loops endlessly on the same missing field
+    const currentMissingKey = missing.slice(0, 2).join(",");
+    if (currentMissingKey === lastMissingKey) {
+      retryCount++;
+    } else {
+      lastMissingKey = currentMissingKey;
+      retryCount = 0;
+    }
+
+    if (retryCount >= MAX_RETRIES) {
+      stopAllVoice();
+      const pauseMsg = `Paused. Please type the ${missing
+        .slice(0, 2)
+        .join(" and ")} or tap the mic again.`;
+      showStatus(pauseMsg, 5000);
+      return;
+    }
+
+    if (missing.length > 0) {
+      const filledNote =
+        filled.length > 0
+          ? `Got it! I filled ${filled.length} detail${
+              filled.length > 1 ? "s" : ""
+            }. `
+          : "";
+      const prompt = `${filledNote}Please tell me the ${missing
+        .slice(0, 2)
+        .join(" and ")}.`;
       showStatus(prompt);
-      // Automatically re-open the mic after speaking so the donor can answer
       speakAndThenListen(prompt, true);
     } else {
-      const retry = "I didn't catch the food details. Please say the food name, quantity, and pickup address.";
+      const retry =
+        "I didn't catch the food details. Please say the food name, quantity, and pickup address.";
       showStatus(retry);
       speakAndThenListen(retry, true);
     }
@@ -271,9 +348,13 @@ export function createVoiceAssistant({ onNavigate, onLogout }) {
 
   fabBtn.addEventListener("click", () => {
     recognition.lang = langSelect.value;
-    if (isListening) {
-      recognition.stop();
+    if (isListening || window.speechSynthesis?.speaking) {
+      stopAllVoice();
+      showStatus("Voice assistant stopped.", 2000);
     } else {
+      isStopped = false;
+      retryCount = 0;
+      lastMissingKey = "";
       try {
         recognition.start();
       } catch {
@@ -284,8 +365,7 @@ export function createVoiceAssistant({ onNavigate, onLogout }) {
 
   container.cleanup = () => {
     clearTimeout(hideTimer);
-    window.speechSynthesis?.cancel();
-    if (isListening) recognition.stop();
+    stopAllVoice();
   };
 
   return container;

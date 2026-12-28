@@ -1,14 +1,41 @@
+const WORD_TO_NUM = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5,
+  six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50,
+  sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100,
+  ek: 1, do: 2, teen: 3, char: 4, paanch: 5, panch: 5,
+  das: 10, bees: 20, tees: 30, chaalis: 40, pachaas: 50, sau: 100,
+};
+
+function extractQuantity(lower) {
+  // 1. Direct digits (e.g. "30 packets", "50 servings", "20")
+  const qtyMatch = lower.match(
+    /\b(\d+)\s*(packets?|servings?|meals?|plates?|boxes?|kg|kilos?|liters?|litres?|people|persons?)?\b/
+  );
+  if (qtyMatch) return qtyMatch[1];
+
+  // 2. Spoken number words (e.g. "twenty packets", "five", "thirty")
+  const words = lower.replace(/[^a-z\s]/g, " ").split(/\s+/);
+  for (const w of words) {
+    if (WORD_TO_NUM[w] !== undefined) {
+      return String(WORD_TO_NUM[w]);
+    }
+  }
+
+  return null;
+}
+
 export function parseDonationSpeech(transcript) {
   const text = transcript.trim();
   const lower = text.toLowerCase();
   const extracted = {};
 
-  // 1. Quantity (e.g. "30 packets", "50 servings", "20 meals", "15 kg")
-  const qtyMatch = lower.match(
-    /\b(\d+)\s*(packets?|servings?|meals?|plates?|boxes?|kg|kilos?|liters?|litres?|people|persons?)?\b/
-  );
-  if (qtyMatch) {
-    extracted.quantity = qtyMatch[1];
+  // 1. Quantity (digits or spoken words)
+  const quantity = extractQuantity(lower);
+  if (quantity !== null) {
+    extracted.quantity = quantity;
   }
 
   // 2. Storage condition
