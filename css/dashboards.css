@@ -754,3 +754,41 @@ body {
   background: #16a34a;
   flex-shrink: 0;
 }
+/* Live Tracking Map Card */
+.live-map-wrapper {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #d7e8d9;
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 12px;
+}
+
+.live-map-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+  color: #14532d;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #16a34a;
+  animation: voicePulse 1.5s ease-in-out infinite;
+}
+
+.live-map-status {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: #547961;
+  font-weight: 500;
+}
+
+.live-map-canvas {
+  height: 260px;
+  border-radius: 10px;
+  margin-bottom: 0;
+}

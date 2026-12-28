@@ -7,6 +7,8 @@ import { reportReturnedFood } from "../services/return-service.js";
 import { renderDonationCard } from "../components/donation-card.js";
 import { renderMapContainer, initOrUpdateMap } from "../components/map-view.js";
 import { showToast } from "../utils/toast.js";
+import { subscribeToLiveTracking } from "../services/tracking-service.js";
+import { createLiveMap } from "../components/live-map.js";
 
 export function renderNgoPage(user) {
   const container = document.createElement("div");
@@ -45,6 +47,14 @@ export function renderNgoPage(user) {
 
   let latestAvailable = [];
   let mapInstance = null;
+
+  // Track active live map listeners so we can clean them up on re-render or tab switch
+  const trackingCleanups = [];
+
+  function clearTracking() {
+    trackingCleanups.forEach((fn) => fn());
+    trackingCleanups.length = 0;
+  }
 
   function renderAvailable() {
     const onlyRefrig = filterRefrig.checked;
@@ -93,11 +103,14 @@ export function renderNgoPage(user) {
   });
 
   const unsubClaims = subscribeNgoClaims(user.uid, (items) => {
+    clearTracking();
     claimedList.innerHTML = "";
+
     if (!items.length) {
       claimedList.innerHTML = `<p style="color:#64748b;">You haven't claimed any donations yet.</p>`;
       return;
     }
+
     items.forEach((item) => {
       const actions = [];
       if (["claimed", "picked_up"].includes(item.status)) {
@@ -105,25 +118,49 @@ export function renderNgoPage(user) {
           label: "Report Issue / Return",
           className: "btn-warning",
           onClick: async () => {
-            const reason = prompt("Reason for returning / quarantining this food (e.g. damaged packaging, temp compromised):");
+            const reason = prompt(
+              "Reason for returning / quarantining this food (e.g. damaged packaging, temp compromised):"
+            );
             if (!reason) return;
             await reportReturnedFood(item.id, user, reason);
             showToast("Food quarantined and sent to admin review.", "info");
           },
         });
       }
+
       const extra =
         item.pickupOTP && item.status === "claimed"
           ? `<div class="card-meta"><strong>Pickup OTP:</strong> <code>${item.pickupOTP}</code></div>`
           : "";
-      claimedList.appendChild(renderDonationCard(item, actions, extra));
+
+      const card = renderDonationCard(item, actions, extra);
+      claimedList.appendChild(card);
+
+      // Attach live tracking map for active claimed/picked_up donations
+      if (["claimed", "picked_up"].includes(item.status)) {
+        const liveMap = createLiveMap({ title: "Volunteer Live Location" });
+        card.appendChild(liveMap);
+
+        const unsubscribeTracking = subscribeToLiveTracking(item.id, (data) => {
+          if (data) {
+            liveMap.updateLocation(data);
+          }
+        });
+
+        trackingCleanups.push(() => {
+          unsubscribeTracking();
+          liveMap.cleanup();
+        });
+      }
     });
   });
 
   container.cleanup = () => {
+    clearTracking();
     unsubAvail();
     unsubClaims();
     if (mapInstance) mapInstance.remove();
   };
+
   return container;
 }
