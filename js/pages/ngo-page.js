@@ -128,9 +128,24 @@ export function renderNgoPage(user) {
         });
       }
 
+      const donorPhoneDigits = item.donorPhone
+        ? item.donorPhone.replace(/\D/g, "")
+        : "";
+
+      const showContact = ["claimed", "picked_up"].includes(item.status) && item.donorPhone;
+      const showOtp = item.pickupOTP && item.status === "claimed";
+
       const extra =
-        item.pickupOTP && item.status === "claimed"
-          ? `<div class="card-meta"><strong>Pickup OTP:</strong> <code>${item.pickupOTP}</code></div>`
+        showContact || showOtp
+          ? `<div class="safety-callout" style="background:#f0fdf4;border-color:#16a34a;color:#14532d;">
+               ${
+                 showContact
+                   ? `<strong>Donor Contact:</strong> <a href="tel:${item.donorPhone}">${item.donorPhone}</a>
+                      · <a href="https://wa.me/${donorPhoneDigits}" target="_blank" rel="noopener">WhatsApp</a><br>`
+                   : ""
+               }
+               ${showOtp ? `<strong>Pickup OTP:</strong> <code>${item.pickupOTP}</code>` : ""}
+             </div>`
           : "";
 
       const card = renderDonationCard(item, actions, extra);

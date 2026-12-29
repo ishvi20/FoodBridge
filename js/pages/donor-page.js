@@ -87,10 +87,20 @@ export function renderDonorPage(user) {
     }
 
     items.forEach((item) => {
+      const phoneDigits = item.claimedByPhone
+        ? item.claimedByPhone.replace(/\D/g, "")
+        : "";
+
       const extraHtml =
-        item.status === "claimed" && item.pickupOTP
+        ["claimed", "picked_up"].includes(item.status) && item.pickupOTP
           ? `<div class="safety-callout" style="background:#fefce8;border-color:#ca8a04;color:#713f12;">
                <strong>Claimed by:</strong> ${item.claimedByName || "NGO"}<br>
+               ${
+                 item.claimedByPhone
+                   ? `<strong>NGO Contact:</strong> <a href="tel:${item.claimedByPhone}">${item.claimedByPhone}</a>
+                      · <a href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener">WhatsApp</a><br>`
+                   : ""
+               }
                <strong>Pickup OTP:</strong> <code>${item.pickupOTP}</code> (share with volunteer on pickup)
              </div>`
           : "";

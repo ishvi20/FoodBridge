@@ -3,6 +3,7 @@ import {
   collection,
   addDoc,
   doc,
+  getDoc,
   getDocs,
   updateDoc,
   query,
@@ -17,13 +18,27 @@ import { generatePickupOTP } from "../utils/otp.js";
 
 const COL = "donations";
 
+async function getUserPhone(uid) {
+  if (!uid) return "";
+  try {
+    const snap = await getDoc(doc(db, "users", uid));
+    return snap.exists() ? snap.data().phone || "" : "";
+  } catch {
+    return "";
+  }
+}
+
 export async function createDonation(data, donor) {
+  const donorPhone = donor.phone || (await getUserPhone(donor.uid));
+
   const docData = {
     foodName: data.foodName.trim(),
     quantity: Number(data.quantity),
     donorId: donor.uid,
     donorName: donor.organization || donor.name,
+    donorPhone, // stored privately in doc, only displayed after claimed
     location: data.location || { address: "", lat: null, lng: null },
+    photoUrl: data.photoUrl || null,
     status: "available", // available | claimed | picked_up | delivered | returned_quarantined | discarded | expired
 
     // Food safety & expiry tracking
@@ -38,6 +53,7 @@ export async function createDonation(data, donor) {
     // Tracking fields
     claimedBy: null,
     claimedByName: null,
+    claimedByPhone: null,
     volunteerId: null,
     volunteerName: null,
     pickupOTP: null,
@@ -93,11 +109,18 @@ export function subscribeVolunteerJobs(callback) {
 }
 
 export async function claimDonation(donationId, ngo) {
+  const savedPhone = ngo.phone || (await getUserPhone(ngo.uid));
+  const claimedByPhone =
+    savedPhone ||
+    window.prompt("Enter your contact phone number so the donor can reach you:")?.trim() ||
+    "";
+
   const otp = generatePickupOTP();
   await updateDoc(doc(db, COL, donationId), {
     status: "claimed",
     claimedBy: ngo.uid,
     claimedByName: ngo.organization || ngo.name,
+    claimedByPhone,
     pickupOTP: otp,
     claimedAt: serverTimestamp(),
   });
