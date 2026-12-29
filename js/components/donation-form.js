@@ -60,6 +60,26 @@ export function renderDonationForm(onSubmit) {
         </div>
       </div>
 
+      <div class="form-group" style="margin-top: 14px;">
+        <label style="font-weight: 600;">Food Photo (optional — helps NGOs verify quality)</label>
+        <div class="photo-upload-box">
+          <input
+            type="file"
+            id="foodPhotoInput"
+            accept="image/*"
+            capture="environment"
+            style="display: none;"
+          >
+          <button type="button" id="foodPhotoBtn" class="locate-btn" style="padding: 6px 14px; font-size: 0.85rem;">
+            Take / Upload Photo
+          </button>
+          <button type="button" id="foodPhotoRemoveBtn" class="btn btn-secondary" style="display: none; padding: 5px 10px; font-size: 0.8rem;">
+            Remove
+          </button>
+        </div>
+        <img id="foodPhotoPreview" class="food-photo-preview" alt="Food preview" style="display: none;">
+      </div>
+
       <div style="margin-top: 12px;">
         <label style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:0.9rem;">
           <input type="checkbox" id="requiresRefrigeration"> Requires refrigeration during transport/storage
@@ -89,13 +109,69 @@ export function renderDonationForm(onSubmit) {
   const locateBtn = wrapper.querySelector("#use-location-btn");
   const coordsStatus = wrapper.querySelector("#location-coords-status");
 
+  const photoInput = wrapper.querySelector("#foodPhotoInput");
+  const photoBtn = wrapper.querySelector("#foodPhotoBtn");
+  const photoRemoveBtn = wrapper.querySelector("#foodPhotoRemoveBtn");
+  const photoPreview = wrapper.querySelector("#foodPhotoPreview");
+
   let selectedLat = null;
   let selectedLng = null;
+  let selectedPhotoDataUrl = null;
 
   // Attach per-field mic buttons
   attachFieldMic(wrapper.querySelector("#foodName"));
   attachFieldMic(wrapper.querySelector("#quantity"), { isNumber: true });
   attachFieldMic(addressInput);
+
+  // Compress photo to keep Firestore doc small and fast
+  function compressImage(file, maxWidth = 800, quality = 0.65) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function resetPhoto() {
+    selectedPhotoDataUrl = null;
+    photoInput.value = "";
+    photoPreview.src = "";
+    photoPreview.style.display = "none";
+    photoRemoveBtn.style.display = "none";
+    photoBtn.textContent = "Take / Upload Photo";
+  }
+
+  photoBtn.addEventListener("click", () => photoInput.click());
+
+  photoInput.addEventListener("change", async () => {
+    const file = photoInput.files?.[0];
+    if (!file) return;
+    try {
+      selectedPhotoDataUrl = await compressImage(file);
+      photoPreview.src = selectedPhotoDataUrl;
+      photoPreview.style.display = "block";
+      photoRemoveBtn.style.display = "inline-block";
+      photoBtn.textContent = "Change Photo";
+    } catch {
+      showToast("Could not process that image.", "error");
+    }
+  });
+
+  photoRemoveBtn.addEventListener("click", resetPhoto);
 
   // "Use My Location" GPS handler
   locateBtn.addEventListener("click", () => {
@@ -182,10 +258,12 @@ export function renderDonationForm(onSubmit) {
         lat: selectedLat,
         lng: selectedLng,
       },
+      photoUrl: selectedPhotoDataUrl,
     };
 
     await onSubmit(payload);
     form.reset();
+    resetPhoto();
     selectedLat = null;
     selectedLng = null;
     coordsStatus.textContent = "";

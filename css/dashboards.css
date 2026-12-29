@@ -1307,3 +1307,34 @@ body.dark-theme .locate-btn {
 body.dark-theme .coords-status {
   color: #86efac;
 }
+/* ===== Food Photo Upload & Card Preview ===== */
+.photo-upload-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.food-photo-preview {
+  margin-top: 10px;
+  width: 100%;
+  max-width: 240px;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+}
+
+.donation-card-photo {
+  width: 100%;
+  height: 165px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin: 10px 0 8px;
+  border: 1px solid #e2e8f0;
+}
+
+body.dark-theme .food-photo-preview,
+body.dark-theme .donation-card-photo {
+  border-color: #334155;
+}

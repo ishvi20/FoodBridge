@@ -14,11 +14,16 @@ export function renderDonationCard(item, actions = [], extraHtml = "") {
     .map((a) => `<span class="allergen-chip">${a}</span>`)
     .join("");
 
+  const photoHtml = item.photoUrl
+    ? `<img src="${item.photoUrl}" alt="${item.foodName}" class="donation-card-photo">`
+    : "";
+
   card.innerHTML = `
     <div class="card-header">
       <h4 class="card-title">${item.foodName} (${item.quantity})</h4>
       ${getExpiryBadge(item.useByTime)}
     </div>
+    ${photoHtml}
     <div class="card-meta">
       <div><strong>Donor:</strong> ${item.donorName || "—"}</div>
       <div><strong>Address:</strong> ${item.location?.address || "—"}</div>
