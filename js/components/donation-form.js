@@ -49,8 +49,14 @@ export function renderDonationForm(onSubmit) {
           <select id="storageCondition">${storageHtml}</select>
         </div>
         <div class="form-group">
-          <label>Pickup Address *</label>
-          <input type="text" id="pickupAddress" placeholder="Street, area, city" required>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <label style="margin-bottom:0;">Pickup Address *</label>
+            <button type="button" id="use-location-btn" class="locate-btn">
+              Use My Location
+            </button>
+          </div>
+          <input type="text" id="pickupAddress" placeholder="Street, area, city" required style="margin-top:6px;">
+          <small id="location-coords-status" class="coords-status"></small>
         </div>
       </div>
 
@@ -79,11 +85,62 @@ export function renderDonationForm(onSubmit) {
   const form = wrapper.querySelector("#donation-form");
   const storageSelect = wrapper.querySelector("#storageCondition");
   const refrigCheck = wrapper.querySelector("#requiresRefrigeration");
+  const addressInput = wrapper.querySelector("#pickupAddress");
+  const locateBtn = wrapper.querySelector("#use-location-btn");
+  const coordsStatus = wrapper.querySelector("#location-coords-status");
+
+  let selectedLat = null;
+  let selectedLng = null;
 
   // Attach per-field mic buttons
   attachFieldMic(wrapper.querySelector("#foodName"));
   attachFieldMic(wrapper.querySelector("#quantity"), { isNumber: true });
-  attachFieldMic(wrapper.querySelector("#pickupAddress"));
+  attachFieldMic(addressInput);
+
+  // "Use My Location" GPS handler
+  locateBtn.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      showToast("Geolocation is not supported in this browser.", "error");
+      return;
+    }
+
+    locateBtn.disabled = true;
+    locateBtn.textContent = "Locating...";
+    coordsStatus.textContent = "";
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        selectedLat = Number(pos.coords.latitude.toFixed(6));
+        selectedLng = Number(pos.coords.longitude.toFixed(6));
+        coordsStatus.textContent = `GPS pinned: ${selectedLat}, ${selectedLng}`;
+
+        // Reverse-geocode into a readable street address
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${selectedLat}&lon=${selectedLng}`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data.display_name) {
+              addressInput.value = data.display_name;
+            }
+          }
+        } catch {
+          // Keep manual address if reverse lookup fails
+        }
+
+        locateBtn.disabled = false;
+        locateBtn.textContent = "Location Pinned";
+        showToast("Current location added!", "success");
+      },
+      (err) => {
+        locateBtn.disabled = false;
+        locateBtn.textContent = "Use My Location";
+        showToast(err.message || "Could not get location", "error");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
 
   // Auto-toggle refrigeration checkbox based on storage selection
   storageSelect.addEventListener("change", () => {
@@ -121,14 +178,18 @@ export function renderDonationForm(onSubmit) {
       allergens: allergens.length ? allergens : ["None"],
       safetyChecklist,
       location: {
-        address: wrapper.querySelector("#pickupAddress").value.trim(),
-        lat: null,
-        lng: null,
+        address: addressInput.value.trim(),
+        lat: selectedLat,
+        lng: selectedLng,
       },
     };
 
     await onSubmit(payload);
     form.reset();
+    selectedLat = null;
+    selectedLng = null;
+    coordsStatus.textContent = "";
+    locateBtn.textContent = "Use My Location";
   });
 
   return wrapper;

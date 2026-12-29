@@ -5,9 +5,43 @@ import { showToast } from "../utils/toast.js";
 import { subscribeToLiveTracking } from "../services/tracking-service.js";
 import { createLiveMap } from "../components/live-map.js";
 
+export function renderImpactStats(donations = []) {
+  const totalMeals = donations.reduce(
+    (sum, d) => sum + (parseInt(d.quantity, 10) || 0),
+    0
+  );
+  const activeCount = donations.filter(
+    (d) => d.status && d.status !== "delivered"
+  ).length;
+  const deliveredCount = donations.filter(
+    (d) => d.status === "delivered"
+  ).length;
+
+  const strip = document.createElement("div");
+  strip.className = "impact-stats-strip";
+  strip.innerHTML = `
+    <div class="impact-stat-card">
+      <span class="impact-stat-value">${totalMeals}</span>
+      <span class="impact-stat-label">Meals Shared</span>
+    </div>
+    <div class="impact-stat-card">
+      <span class="impact-stat-value">${activeCount}</span>
+      <span class="impact-stat-label">Active Listings</span>
+    </div>
+    <div class="impact-stat-card">
+      <span class="impact-stat-value">${deliveredCount}</span>
+      <span class="impact-stat-label">Delivered</span>
+    </div>
+  `;
+  return strip;
+}
+
 export function renderDonorPage(user) {
   const container = document.createElement("div");
   container.className = "page-container";
+
+  // Initial empty stats strip at the top
+  container.appendChild(renderImpactStats([]));
 
   const form = renderDonationForm(async (payload) => {
     try {
@@ -35,6 +69,15 @@ export function renderDonorPage(user) {
   }
 
   const unsubscribe = subscribeDonorDonations(user.uid, (items) => {
+    // Update the Impact Stats Strip live
+    const existingStrip = container.querySelector(".impact-stats-strip");
+    const newStrip = renderImpactStats(items);
+    if (existingStrip) {
+      existingStrip.replaceWith(newStrip);
+    } else {
+      container.prepend(newStrip);
+    }
+
     clearTracking();
     listEl.innerHTML = "";
 

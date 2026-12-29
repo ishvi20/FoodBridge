@@ -5,7 +5,6 @@ import { renderNgoPage } from "./pages/ngo-page.js";
 import { renderVolunteerPage } from "./pages/volunteer-page.js";
 import { renderAdminPage } from "./pages/admin-page.js";
 import { createAppShell } from "./components/sidebar.js";
-import { createVoiceAssistant } from "./components/voice-assistant.js";
 import { renderSettingsPage } from "./pages/settings-page.js";
 
 if (localStorage.getItem("fb_theme") === "dark") {
@@ -67,22 +66,10 @@ subscribeToAuth((user) => {
 
   renderRoleView(defaultRole, mainContent, user);
 
-  const voiceAssistant = createVoiceAssistant({
-    onNavigate: (role) => {
-      const btn = shell.querySelector(`.sidebar-nav-btn[data-role="${role}"]`);
-      if (btn) btn.click();
-    },
-    onLogout: async () => {
-      await logoutUser();
-    },
-  });
-
-  shell.appendChild(voiceAssistant);
 
   shell.cleanup = () => {
-    voiceAssistant.cleanup?.();
-    activeRolePage?.cleanup?.();
-    activeRolePage = null;
+  activeRolePage?.cleanup?.();
+  activeRolePage = null;
   };
 
   mount(shell);

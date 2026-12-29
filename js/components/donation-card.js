@@ -1,4 +1,4 @@
-import { getExpiryStatus } from "../utils/safety.js";
+import { renderStatusTimeline, getExpiryBadge } from "../utils/status-ui.js";
 
 function formatDateTime(ts) {
   if (!ts) return "—";
@@ -10,8 +10,6 @@ export function renderDonationCard(item, actions = [], extraHtml = "") {
   const card = document.createElement("div");
   card.className = "donation-card";
 
-  const expiry = getExpiryStatus(item.useByTime);
-  const statusBadge = `<span class="badge badge-gray">${item.status.replace(/_/g, " ")}</span>`;
   const allergens = (item.allergens || ["None"])
     .map((a) => `<span class="allergen-chip">${a}</span>`)
     .join("");
@@ -19,7 +17,7 @@ export function renderDonationCard(item, actions = [], extraHtml = "") {
   card.innerHTML = `
     <div class="card-header">
       <h4 class="card-title">${item.foodName} (${item.quantity})</h4>
-      <span class="badge ${expiry.badgeClass}">${expiry.label}</span>
+      ${getExpiryBadge(item.useByTime)}
     </div>
     <div class="card-meta">
       <div><strong>Donor:</strong> ${item.donorName || "—"}</div>
@@ -29,10 +27,10 @@ export function renderDonationCard(item, actions = [], extraHtml = "") {
       <div><strong>Storage:</strong> ${item.storageCondition || "—"} ${
         item.requiresRefrigeration ? "· Refrigeration required" : ""
       }</div>
-      <div><strong>Status:</strong> ${statusBadge}</div>
     </div>
     <div>${allergens}</div>
     <div class="safety-callout">${item.safetyInstructions || "Handle safely."}</div>
+    ${renderStatusTimeline(item.status)}
     ${extraHtml}
     <div class="card-actions"></div>
   `;
